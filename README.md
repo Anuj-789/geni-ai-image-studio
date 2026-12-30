@@ -2,7 +2,7 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f0c29,50:302b63,100:24243e&height=220&section=header&text=Geni%20AI%20Image%20Studio&fontSize=46&fontColor=c4b5fd&animation=fadeIn&fontAlignY=40&desc=Turn%20your%20imagination%20into%20images%20with%20AI&descAlignY=60&descSize=18&descColor=a5b4fc" width="100%" />
 
-<img src="PASTE_LOGO_LINK_YAHAN" alt="Geni AI Image Studio Logo" width="130" />
+<img src="https://cnxup.com/f/2612/HjttNtRn.png" alt="Geni AI Image Studio Logo" width="130" />
 
 <a href="https://github.com/Anuj-789/geni-ai-image-studio">
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=A78BFA&center=true&vCenter=true&width=620&lines=Generate+stunning+AI+images;Secure+login+with+OTP+verification;Fast+React+%2B+Node.js+stack;Dark+glass+UI+with+smooth+design" alt="Typing SVG" />
