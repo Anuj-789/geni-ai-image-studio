@@ -13,9 +13,7 @@
 <a href="https://geni-ai-image-studio.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-302b63?style=for-the-badge&logo=vercel&logoColor=white" /></a>
 <a href="https://geni-ai-image-studio-backend.onrender.com/api/health"><img src="https://img.shields.io/badge/Backend_API-24243e?style=for-the-badge&logo=render&logoColor=46E3B7" /></a>
 <a href="https://github.com/Anuj-789/geni-ai-image-studio"><img src="https://img.shields.io/badge/GitHub_Repo-0f0c29?style=for-the-badge&logo=github&logoColor=white" /></a>
-
 <br/>
-
 <img src="https://img.shields.io/badge/React-0f0c29?style=flat-square&logo=react&logoColor=61DAFB" />
 <img src="https://img.shields.io/badge/Vite-0f0c29?style=flat-square&logo=vite&logoColor=A78BFA" />
 <img src="https://img.shields.io/badge/Node.js-0f0c29?style=flat-square&logo=nodedotjs&logoColor=339933" />
