@@ -1,0 +1,378 @@
+# AI IMAGE STUDIO
+## Backend Documentation – Module 4 & Module 5
+
+**Project:** AI Image Generator / AI Image Studio  
+**Backend:** Node.js, Express.js, MongoDB, Mongoose  
+**Image Storage:** Supabase Storage  
+**AI Integration:** Cloudflare Workers AI, Pollinations AI, AI Horde  
+**Status:** Module 4 & Module 5 – Completed
+
+---
+
+## 1. Module 4 – AI Image Generation System
+
+Module 4 implements the core AI image generation architecture. The system integrates multiple AI image generation providers through a common provider management layer. This allows the backend to generate images without depending on a single AI service.
+
+### AI Provider Integrations
+
+Three providers have been integrated and tested successfully:
+
+- **Cloudflare Workers AI:** Uses FLUX.1 Schnell for image generation.
+- **Pollinations AI:** Uses FLUX.1 Schnell through its image generation API.
+- **AI Horde:** Uses a volunteer-powered distributed image generation network.
+
+Each provider has its own service file and communicates with its respective API. API credentials and configuration are maintained securely in the backend `.env` file.
+
+### Common AI Provider Manager
+
+The `aiProviderManager.js` service manages all integrated AI providers.
+
+Its responsibilities include:
+
+- Selecting providers according to configured priority.
+- Checking whether provider credentials are configured.
+- Checking supported aspect ratios.
+- Sending generation requests to the selected provider.
+- Handling provider failures.
+- Automatically trying another compatible provider when an error is marked retryable.
+- Returning the generated image buffer, content type, model and provider information to the calling service.
+
+The provider priority is currently:
+
+1. Cloudflare
+2. Pollinations
+3. AI Horde
+
+Fallback is attempted only for errors classified as retryable. Invalid prompts, unsupported inputs and configuration or authentication errors are not automatically treated as fallback conditions.
+
+### AI Configuration and Image Styles
+
+The backend maintains separate configuration files:
+
+- `aiProviders.js` – Provider priority, enablement and capabilities.
+- `aiConfig.js` – Prompt length, default aspect ratio and supported aspect ratios.
+- `imageStyles.js` – Available image styles and their prompt enhancement instructions.
+
+The initial application supports ten image styles:
+
+1. Realistic
+2. Anime
+3. 3D Art
+4. Cartoon
+5. Cyberpunk
+6. Fantasy
+7. Watercolor
+8. Cinematic
+9. Oil Painting
+10. Minimalist
+
+The selected style is combined with the user's original prompt to create an enhanced prompt before sending the request to the AI provider.
+
+The currently enabled aspect ratio is 1:1. Additional ratios will be enabled after provider-specific output dimensions are verified.
+
+### Image Validation
+
+The `imageValidator.js` file validates incoming image generation requests.
+
+It checks:
+
+- Whether the prompt is provided.
+- Whether the prompt exceeds the configured character limit.
+- Whether the selected style is valid.
+- Whether the requested aspect ratio is supported.
+- Whether a style is selected for the Explore Styles feature.
+
+Invalid requests are rejected before reaching the AI provider.
+
+### Image Generation Features
+
+**Text-to-Image:** Users provide a text prompt, optionally select a style and generate an image.
+
+**Explore Styles:** Users select one of the available styles, enter a prompt and generate an image with the selected style instructions automatically added.
+
+Both features use the same image generation service and provider manager.
+
+---
+
+## 2. Module 5 – Image Storage and Gallery Management
+
+Module 5 connects AI image generation with Supabase Storage and MongoDB. Generated images are uploaded to Supabase, while their metadata and ownership information are stored in MongoDB.
+
+### Supabase Storage Integration
+
+The project reuses the existing Supabase Storage configuration and bucket named `profiles-images`.
+
+Generated images are stored under the following folder structure:
+
+`generated-images/{userId}/{unique-file-name}`
+
+The `generatedImageStorageService.js` service handles:
+
+- Uploading generated image buffers.
+- Generating unique image filenames.
+- Supporting JPEG, PNG and WEBP formats.
+- Returning the public image URL and storage path.
+- Deleting stored images from Supabase.
+
+The service uses the existing Supabase configuration and backend environment variables. The bucket currently uses public URLs, so anyone possessing a valid public image URL can view that image.
+
+### MongoDB Image Model
+
+The `Image.js` Mongoose model stores the generated image information.
+
+Important fields include:
+
+- `userId` – Owner of the image.
+- `prompt` – Original user prompt.
+- `enhancedPrompt` – Final prompt sent to the AI provider.
+- `style` – Selected image style.
+- `generationType` – Text-to-Image or Explore Styles.
+- `aspectRatio` – Requested image ratio.
+- `imageUrl` – Supabase image URL.
+- `storagePath` – Supabase object path.
+- `contentType` – Image MIME type.
+- `fileSize` – Image size in bytes.
+- `provider` – Actual AI provider used.
+- `model` – Actual AI model used.
+- `fallbackUsed` – Indicates whether fallback was used.
+- `isFavorite` – Favorite status.
+- `parentImageId` – Reference to a previous image version.
+- `rootImageId` – Reference to the original image in a version chain.
+- `version` – Image version number.
+- `createdAt` and `updatedAt` – Automatically maintained timestamps.
+
+The schema also includes indexes for user galleries, favorites, generation type and future version-history queries.
+
+### Image Generation and Storage Workflow
+
+When a user sends a generation request:
+
+1. The backend authenticates the user.
+2. The controller validates the prompt, style and aspect ratio.
+3. The selected style instructions are added to the original prompt.
+4. The common AI Provider Manager selects a compatible provider.
+5. The provider generates the image and returns an image buffer.
+6. The generated buffer is uploaded to Supabase Storage.
+7. The image URL and metadata are saved in MongoDB.
+8. The API returns the saved image information to the frontend.
+
+If MongoDB saving fails after a successful upload, the controller attempts to remove the uploaded Supabase object to avoid orphaned files.
+
+The frontend receives the image URL instead of a large Base64 image response.
+
+### Gallery Management
+
+The gallery system supports:
+
+- Viewing all generated images with pagination.
+- Viewing recently generated images.
+- Adding images to favorites.
+- Removing images from favorites.
+- Viewing favorite images.
+- Viewing individual image details.
+- Viewing the existing version-history records.
+- Deleting images from Supabase and MongoDB.
+
+Every image lookup, update and deletion is restricted by the authenticated user's ID.
+
+---
+
+## 3. Backend API Routes
+
+All image routes are protected by the existing JWT authentication middleware. The frontend must send a valid Bearer Token in the Authorization header.
+
+Base URL:
+
+`http://localhost:5000/api/images`
+
+### A. Image Generation Routes
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/text-to-image` | Generates an image from a text prompt. |
+| POST | `/explore-styles` | Generates an image using a selected style. |
+| GET | `/styles` | Returns all available image styles. |
+
+**Text-to-Image request example:**
+
+`POST /api/images/text-to-image`
+
+Request body:
+
+```json
+{
+  "prompt": "A beautiful futuristic city at sunset",
+  "style": "realistic",
+  "aspectRatio": "1:1"
+}
+```
+
+**Explore Styles request example:**
+
+`POST /api/images/explore-styles`
+
+Request body:
+
+```json
+{
+  "prompt": "A cute robot sitting in a garden",
+  "style": "3d-art",
+  "aspectRatio": "1:1"
+}
+```
+
+Both generation routes return the saved image details, including its Supabase URL.
+
+### B. Gallery Routes
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/my-images` | Returns all images belonging to the authenticated user. |
+| GET | `/recent` | Returns the user's latest generated images. |
+| GET | `/favorites` | Returns the user's favorite images. |
+| GET | `/:imageId` | Returns details of a specific image. |
+| DELETE | `/:imageId` | Deletes an image from Supabase and MongoDB. |
+
+Pagination is supported for the main gallery:
+
+`GET /api/images/my-images?page=1&limit=10`
+
+Recent images can be requested with:
+
+`GET /api/images/recent?limit=10`
+
+### C. Favorite and History Routes
+
+| Method | Endpoint | Description |
+|---|---|---|
+| PATCH | `/:imageId/favorite` | Adds or removes an image from favorites. |
+| GET | `/:imageId/history` | Returns the existing version history for an image. |
+
+**Favorite request example:**
+
+`PATCH /api/images/{imageId}/favorite`
+
+Request body:
+
+```json
+{
+  "isFavorite": true
+}
+```
+
+To remove an image from favorites, set `isFavorite` to `false`.
+
+The history route is ready to retrieve version records. Actual image regeneration and creation of new versions are planned for a later module.
+
+---
+
+## 4. Security and Error Handling
+
+The completed modules include the following protections:
+
+- JWT authentication for image routes.
+- User ownership checks for image retrieval, favorites, history and deletion.
+- Input validation before generation.
+- Restricted image MIME types.
+- Provider credentials stored in backend environment variables.
+- No provider name exposed in the normal image API response.
+- Automatic fallback only for retryable provider errors.
+- Supabase cleanup attempt if MongoDB image saving fails.
+- Invalid image IDs rejected before database operations.
+
+Image URLs currently use public Supabase access. Private image access and signed URLs can be considered as a future security enhancement.
+
+---
+
+## 5. Current Backend Folder Structure
+
+```text
+backend/
+│
+├── config/
+│   ├── aiProviders.js
+│   ├── aiConfig.js
+│   ├── imageStyles.js
+│   ├── db.js
+│   └── supabase.js
+│
+├── controllers/
+│   └── imageController.js
+│
+├── models/
+│   └── Image.js
+│
+├── routes/
+│   └── imageRoutes.js
+│
+├── validators/
+│   └── imageValidator.js
+│
+├── services/
+│   ├── ai/
+│   │   ├── aiProviderManager.js
+│   │   └── providers/
+│   │       ├── cloudflareService.js
+│   │       ├── pollinationsService.js
+│   │       └── aiHordeService.js
+│   │
+│   └── generatedImageStorageService.js
+│
+├── scripts/
+│   ├── testCloudflare.js
+│   ├── testPollinations.js
+│   ├── testAiHorde.js
+│   └── testAiProviderManager.js
+│
+├── middleware/
+├── utils/
+├── app.js
+├── server.js
+└── .env
+```
+
+---
+
+## 6. Completion Status
+
+**Module 4 – AI Image Generation System: Completed**
+
+- Three AI providers integrated and tested.
+- Common provider manager implemented.
+- Automatic fallback architecture implemented.
+- Prompt and style validation implemented.
+- Text-to-Image API completed.
+- Explore Styles API completed.
+- Available styles API completed.
+
+**Module 5 – Image Storage and Gallery Management: Completed**
+
+- MongoDB Image Model implemented.
+- Supabase generated image storage integrated.
+- Generated image metadata saved in MongoDB.
+- Image gallery with pagination completed.
+- Recent Images API completed.
+- Favorites API completed.
+- Single Image API completed.
+- Image History retrieval API completed.
+- Image deletion and ownership checks completed.
+
+**All implemented APIs have been tested successfully using Postman.**
+
+---
+
+## 7. Upcoming Development – Module 6
+
+The next development phase will focus on usage management and generation controls:
+
+1. Daily generation limit of 8 images per user, combined across both generation features.
+2. 30-second cooldown between generation requests.
+3. One simultaneous generation per user.
+4. Failed generations must not consume quota.
+5. Race-condition protection and safe quota reservation.
+6. Regenerate functionality with image version tracking.
+7. Usage statistics API.
+
+The daily limit will be enforced by the backend and designed for future modification through the Admin Panel.
+
+**Overall Status:** Modules 4 and 5 successfully completed. The backend now supports AI image generation, cloud image storage, database records and user-specific gallery management.

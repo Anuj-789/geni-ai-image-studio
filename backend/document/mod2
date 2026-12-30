@@ -1,0 +1,433 @@
+# AI Image Generator
+## Module 2 – Authentication System
+
+**Status:** COMPLETED  
+**Backend:** Node.js + Express.js  
+**Database:** MongoDB Atlas + Mongoose  
+**Authentication:** JWT  
+**Password Security:** bcryptjs  
+**Email Service:** Nodemailer  
+**API Testing:** Postman
+
+---
+
+## 1. Module Overview
+
+Authentication System ka purpose users ko securely register, verify, login aur logout karne ki facility dena hai.
+
+Is module mein ye functionalities implement ki gayi hain:
+
+1. User Registration
+2. Email Verification
+3. Resend Verification Code
+4. User Login
+5. JWT Authentication
+6. Get Current User
+7. User Logout
+8. Forgot Password
+9. Reset Password
+10. Password Hashing
+11. Login and OTP Rate Limiting
+12. Token Version Security
+
+## 2. Folder Structure
+
+```text
+backend/
+│
+├── controllers/
+│   └── authController.js
+│
+├── models/
+│   └── User.js
+│
+├── routes/
+│   └── authRoutes.js
+│
+├── middleware/
+│   └── authMiddleware.js
+│
+├── services/
+│   └── emailService.js
+│
+├── utils/
+│   ├── generateToken.js
+│   ├── generateVerificationCode.js
+│   └── apiResponse.js
+│
+└── validators/
+    └── authValidator.js
+```
+
+## 3. User Database Model
+
+**File:** `models/User.js`
+
+MongoDB mein User collection maintain ki jaati hai.
+
+### Basic User Fields
+
+| Field | Purpose |
+|---|---|
+| name | User's full name |
+| email | Unique user email |
+| password | Hashed password |
+| isEmailVerified | Email verification status |
+| createdAt | Account creation date |
+| updatedAt | Last update date |
+
+### Email Verification Fields
+
+| Field | Purpose |
+|---|---|
+| emailVerificationCodeHash | Hashed verification code |
+| emailVerificationExpiresAt | Code expiration time |
+| emailVerificationAttempts | Wrong attempt counter |
+| emailVerificationResendAfter | Resend cooldown |
+
+### Password Reset Fields
+
+| Field | Purpose |
+|---|---|
+| passwordResetCodeHash | Hashed reset code |
+| passwordResetExpiresAt | Reset code expiration |
+| passwordResetAttempts | Wrong attempt counter |
+
+### Authentication Security Fields
+
+| Field | Purpose |
+|---|---|
+| tokenVersion | Invalidates previous JWT tokens |
+| passwordChangedAt | Tracks password change time |
+
+**Important:** Password aur verification codes database mein plain text format mein store nahi hote.
+
+## 4. API Routes Documentation
+
+Base URL:
+
+```text
+http://localhost:5000/api/auth
+```
+
+| Method | Endpoint | Authentication | Purpose |
+|---|---|---|---|
+| POST | `/register` | Public | Register new user |
+| POST | `/verify-email` | Public | Verify email using OTP |
+| POST | `/resend-code` | Public | Resend verification code |
+| POST | `/login` | Public | Login user |
+| GET | `/me` | Required | Get logged-in user |
+| POST | `/logout` | Required | Logout user |
+| POST | `/forgot-password` | Public | Request password reset |
+| POST | `/reset-password` | Public | Reset password |
+
+### 4.1 Register User
+
+**Endpoint:** `POST /register`
+
+Purpose:
+- Accept name, email and password.
+- Validate registration details.
+- Check duplicate email.
+- Hash password using bcryptjs.
+- Create user account.
+- Generate verification code.
+- Send verification email.
+
+### 4.2 Verify Email
+
+**Endpoint:** `POST /verify-email`
+
+Purpose:
+- Verify the user's email address.
+- Compare submitted code with stored hash.
+- Check code expiration and attempts.
+- Mark email as verified.
+
+### 4.3 Resend Verification Code
+
+**Endpoint:** `POST /resend-code`
+
+Purpose:
+- Generate a new verification code.
+- Update its hash and expiry.
+- Send a new verification email.
+- Apply resend cooldown and rate limiting.
+
+### 4.4 Login User
+
+**Endpoint:** `POST /login`
+
+Purpose:
+- Validate email and password.
+- Verify user credentials.
+- Check email verification status.
+- Generate JWT token.
+- Return authenticated user information.
+
+### 4.5 Get Current User
+
+**Endpoint:** `GET /me`
+
+Purpose:
+- Validate JWT token.
+- Identify the logged-in user.
+- Return current user information.
+
+### 4.6 Logout User
+
+**Endpoint:** `POST /logout`
+
+Purpose:
+- Increment user's `tokenVersion`.
+- Invalidate previously issued JWT tokens.
+- Require login again for a new session.
+
+### 4.7 Forgot Password
+
+**Endpoint:** `POST /forgot-password`
+
+Purpose:
+- Accept user's registered email.
+- Generate an 8-character reset code.
+- Store its hash and expiration time.
+- Send reset code through email.
+- Return a generic response to avoid revealing whether an account exists.
+
+### 4.8 Reset Password
+
+**Endpoint:** `POST /reset-password`
+
+Purpose:
+- Accept email, reset code and new password.
+- Verify reset code and expiration.
+- Check failed attempts.
+- Hash the new password.
+- Update the user's password.
+- Increment `tokenVersion`.
+- Clear password reset data.
+
+## 5. Authentication Flow
+
+### Registration and Email Verification
+
+```text
+User Registration
+       |
+       v
+Validate Input
+       |
+       v
+Check Existing Email
+       |
+       v
+Hash Password
+       |
+       v
+Create User Account
+       |
+       v
+Generate Verification Code
+       |
+       v
+Send Verification Email
+       |
+       v
+User Enters Code
+       |
+       v
+Verify Code
+       |
+       v
+Email Verified
+```
+
+### Login Flow
+
+```text
+User Login
+    |
+    v
+Validate Credentials
+    |
+    v
+Check Email Verification
+    |
+    v
+Generate JWT Token
+    |
+    v
+Return Token
+    |
+    v
+Access Protected APIs
+```
+
+### Password Reset Flow
+
+```text
+Forgot Password Request
+          |
+          v
+Generate Reset Code
+          |
+          v
+Send Reset Email
+          |
+          v
+User Enters Reset Code
+          |
+          v
+Verify Code and Expiry
+          |
+          v
+Hash New Password
+          |
+          v
+Update User Password
+          |
+          v
+Increment tokenVersion
+          |
+          v
+Old JWT Tokens Invalidated
+```
+
+## 6. Middleware and Utilities
+
+### authMiddleware.js
+
+Responsible for:
+- Reading Bearer token from Authorization header.
+- Verifying JWT signature and expiry.
+- Finding the user in MongoDB.
+- Checking token version.
+- Checking email verification.
+- Attaching authenticated user information to `req.user`.
+
+### generateToken.js
+
+Responsible for generating JWT tokens.
+
+Token payload contains:
+- `userId`
+- `tokenVersion`
+
+Token expiration is configurable through environment variables.
+
+### generateVerificationCode.js
+
+Responsible for:
+- Generating verification codes.
+- Hashing verification codes.
+- Comparing submitted codes with stored hashes.
+
+### apiResponse.js
+
+Provides reusable success and error response helpers.
+
+### emailService.js
+
+Uses Nodemailer to send:
+- Account verification emails.
+- Password reset emails.
+
+Email configuration is managed through backend environment variables.
+
+## 7. Security Implementation
+
+| Security Feature | Implementation |
+|---|---|
+| Password Protection | bcryptjs hashing |
+| JWT Authentication | jsonwebtoken |
+| Email Verification | Hashed OTP |
+| OTP Expiration | Configurable expiry |
+| OTP Attempts | Attempt counters |
+| Login Protection | Rate limiting |
+| Registration Protection | Rate limiting |
+| Verification Protection | Rate limiting |
+| Password Reset Protection | Rate limiting |
+| Session Invalidation | tokenVersion |
+| Password Change Security | Old JWT invalidation |
+
+### Rate Limiting Configuration
+
+| Route | Time Window | Maximum Requests |
+|---|---|---|
+| Register | 15 minutes | 5 |
+| Verify Email | 15 minutes | 10 |
+| Resend Code | 1 hour | 5 |
+| Login | 15 minutes | 5 |
+| Forgot Password | 15 minutes | 3 |
+| Reset Password | 15 minutes | 5 |
+
+Rate limiting is implemented using `express-rate-limit`.
+
+## 8. Environment Variables
+
+Authentication and email-related environment configuration:
+
+```env
+JWT_SECRET=your_secret_key
+JWT_EXPIRES_IN=1d
+
+OTP_EXPIRES_MINUTES=5
+OTP_RESEND_SECONDS=60
+
+EMAIL_HOST=your_email_host
+EMAIL_PORT=587
+EMAIL_SECURE=false
+EMAIL_USER=your_email
+EMAIL_PASS=your_email_password
+EMAIL_FROM=your_sender_email
+```
+
+**Note:** Actual credentials must remain inside backend `.env`. Never expose them in frontend code or GitHub.
+
+## 9. Postman Testing
+
+The following tests were completed successfully:
+
+| Test Case | Result |
+|---|---|
+| User Registration | Passed |
+| Email Verification | Passed |
+| Resend Verification Code | Passed |
+| User Login | Passed |
+| Get Current User | Passed |
+| User Logout | Passed |
+| Old Token After Logout | Passed |
+| Forgot Password Email | Passed |
+| Reset Password | Passed |
+| Old Password Login | Failed as expected |
+| New Password Login | Passed |
+| Old Token After Password Reset | Rejected |
+| Wrong OTP | Passed |
+| Expired OTP | Passed |
+| Wrong Reset Code | Passed |
+| Weak Password Validation | Passed |
+| Rate Limiting | Passed |
+
+## 10. Final Module Summary
+
+Authentication Module successfully implements a secure user authentication foundation for the AI Image Generator application.
+
+All main authentication APIs have been implemented and tested using Postman.
+
+**Module 2 Status: COMPLETED**
+
+### Next Module
+
+**Module 3 – User Management System**
+
+Planned functionalities:
+1. Get User Profile
+2. Update User Profile
+3. Change Password
+4. User Account Management
+5. Profile API Testing
+
+---
+
+**Project:** AI Image Generator  
+**Development Approach:** Module-wise development with testing after each module.

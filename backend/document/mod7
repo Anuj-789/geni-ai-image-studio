@@ -1,0 +1,61 @@
+# MODULE 7 – AI CONTENT SAFETY & MODERATION
+
+**Status:** Completed and Tested
+
+### 1. Objective
+Implemented prompt moderation to prevent unsafe or inappropriate prompts from reaching AI image generation providers.
+
+### 2. Technologies Used
+- Node.js and Express.js
+- Cloudflare Workers AI
+- Llama Guard 3 (8B)
+- JavaScript Regex-based Keyword Detection
+
+### 3. Main Files
+- `config/moderationConfig.js` – Moderation settings.
+- `services/moderation/keywordModerationService.js` – Keyword and pattern detection.
+- `services/moderation/llamaGuardService.js` – Cloudflare Llama Guard API integration.
+- `services/moderation/contentModerationService.js` – Central moderation logic.
+- `scripts/testModeration.js` – Moderation testing.
+- `scripts/testLlamaGuard.js` – Direct AI moderation testing.
+- `controllers/imageController.js` – Moderation integration.
+- `middleware/errorMiddleware.js` – Moderation error handling.
+
+### 4. Moderation Workflow
+1. User submits an image-generation prompt.
+2. Prompt validation is performed.
+3. Keyword-based safety checks run.
+4. Cloudflare Llama Guard checks the prompt.
+5. Safe prompts proceed to image generation.
+6. Unsafe prompts are rejected with an appropriate error.
+7. Moderation happens before quota reservation.
+
+### 5. Safety Features
+- Detects potentially unsafe sexual content.
+- Detects sexual content involving minors.
+- Detects graphic violence and gore.
+- Detects hateful content and violent threats.
+- Detects self-harm encouragement.
+- Uses fail-closed protection if moderation is unavailable.
+- Applies moderation to Text-to-Image, Explore Styles and Regenerate Image.
+
+### 6. Error Handling
+- Unsafe prompt: HTTP 400.
+- Moderation service unavailable: HTTP 503.
+- Unsafe prompts do not consume generation quota.
+- Moderation errors are handled through centralized error middleware.
+
+### 7. Testing Completed
+- Safe landscape prompt – Passed.
+- Safe cartoon prompt – Passed.
+- Safe artistic portrait – Passed.
+- Explicit sexual content – Blocked.
+- Graphic violence – Blocked.
+- Direct Llama Guard API tests – Passed.
+
+### 8. Important Notes
+- Cloudflare Workers AI free allocation is shared with other Workers AI usage and is not unlimited.
+- Moderation is currently prompt-based; independent generated-image scanning is not implemented.
+- Keyword detection and AI moderation can have false positives or false negatives. Absolute safety cannot be guaranteed.
+
+**Final Result:** AI Image Studio now has an integrated, tested prompt moderation system before image generation.

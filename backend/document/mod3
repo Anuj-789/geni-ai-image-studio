@@ -1,0 +1,188 @@
+Module 3 – User Management System
+1. Overview
+
+Module 3 mein User Profile Management, Supabase Profile Photo Upload, Image Compression aur Change Password functionality implement ki gayi hai.
+
+Tech Stack:
+
+Node.js + Express.js
+MongoDB + Mongoose
+Supabase Storage
+Sharp (Image Compression)
+Multer (File Upload)
+JWT Authentication
+bcryptjs (Password Hashing)
+2. Project File Structure
+text
+backend/
+├── config/
+│   ├── db.js
+│   └── supabase.js
+│
+├── controllers/
+│   ├── authController.js
+│   └── userController.js
+│
+├── middleware/
+│   ├── authMiddleware.js
+│   ├── uploadMiddleware.js
+│   └── errorMiddleware.js
+│
+├── models/
+│   └── User.js
+│
+├── routes/
+│   ├── authRoutes.js
+│   └── userRoutes.js
+│
+├── services/
+│   ├── supabaseService.js
+│   └── imageCompressionService.js
+│
+├── validators/
+│   ├── authValidator.js
+│   └── userValidator.js
+│
+├── utils/
+│   └── apiResponse.js
+│
+└── app.js
+
+3. User Model Updates
+
+User.js mein do naye fields add kiye gaye:
+
+bio: String, trim, maximum 250 characters, default empty.
+profileImage: String, default empty.
+
+Existing authentication fields preserve kiye gaye hain.
+
+4. API Routes
+
+Base URL: http://localhost:5000/api/users
+
+All routes JWT Bearer Token protected hain.
+
+Method	Endpoint	Function
+GET	/profile	Fetch user profile
+PUT	/profile	Update name and bio
+POST	/profile/photo	Upload/replace profile photo
+DELETE	/profile/photo	Remove profile photo
+PATCH	/change-password	Change password
+5. API Details
+
+1. GET /profile
+
+Logged-in user ki profile fetch karta hai.
+Name, email, bio, profileImage, verification status aur createdAt return karta hai.
+Password aur private security fields expose nahi karta.
+
+2. PUT /profile
+
+Request:
+
+json
+{
+  "name": "Anuj Kumar",
+  "bio": "MERN Stack Developer"
+}
+
+
+Validation:
+
+Name: 2–50 characters.
+Bio: Maximum 250 characters.
+At least one field required.
+
+3. POST /profile/photo
+
+Multipart/form-data upload.
+Field name: profileImage.
+JPG, PNG, WEBP supported.
+Maximum input size: 10 MB.
+Sharp se WEBP compression.
+Maximum output size: 2 MB.
+Maximum dimensions: 1200 × 1200.
+Supabase Storage mein upload.
+Existing image replace hone par old image delete.
+
+4. DELETE /profile/photo
+
+MongoDB se profile image reference remove.
+Supabase Storage se existing image delete.
+User-specific storage path validation.
+
+5. PATCH /change-password
+
+Request:
+
+json
+{
+  "currentPassword": "OldPassword123",
+  "newPassword": "NewPassword123"
+}
+
+
+Security:
+
+Current password verification.
+New password validation.
+bcrypt hashing (12 salt rounds).
+Same password reuse prevented.
+passwordChangedAt updated.
+tokenVersion incremented.
+Old JWT sessions invalidated.
+6. Supabase Configuration
+
+Environment variables:
+
+env
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
+SUPABASE_BUCKET_NAME=
+
+
+Frontend publishable key ko backend secret key se separate rakha gaya hai.
+
+Storage Path:
+
+text
+profiles-images/
+└── userId/
+    └── unique-image-name.webp
+
+7. Security Features
+JWT authentication on all user routes.
+Token version verification.
+Password hashing using bcrypt.
+Profile ownership validation.
+Image MIME type filtering.
+Sharp-based actual image format verification.
+File upload size restrictions.
+Image compression before storage.
+Only allowed profile fields can be updated.
+Sensitive fields excluded from profile responses.
+8. Postman Testing
+
+Following tests perform kiye gaye:
+
+Profile fetch and update.
+Invalid name and bio validation.
+Unauthorized API access.
+Image upload, replace and delete.
+Invalid image format rejection.
+Large image compression.
+Current password verification.
+Weak password rejection.
+Old JWT invalidation.
+New JWT authentication.
+9. Module 3 Completion
+Part	Description	Status
+Part 1	User Model & Profile APIs	Complete
+Part 2	Supabase Profile Photo	Complete
+Part 3	Change Password	Complete
+Part 4	Testing & Security	Complete after final tests
+
+Module 3 Result: Complete User Management System with Profile APIs, Supabase Image Storage, Image Compression, Password Management and JWT Session Security.
+
+Note: This documentation describes the implemented architecture. Final testing status should be marked complete after all Part 4 tests pass.

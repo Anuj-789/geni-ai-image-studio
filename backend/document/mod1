@@ -1,0 +1,188 @@
+AI IMAGE GENERATOR
+Module 1 – Backend Initialization & Setup
+
+Project: AI Image Generator
+Phase: Backend Development
+Module Status: COMPLETED
+Backend Port: 5000
+
+1. Module Objective
+
+Backend project initialize karna, Node.js and Express server configure karna aur MongoDB Atlas database se successful connection establish karna.
+
+2. Technologies Installed
+Technology	Purpose
+Node.js	JavaScript runtime
+Express.js	Backend framework
+MongoDB Atlas	Cloud database
+Mongoose	MongoDB connection
+dotenv	Environment variables
+CORS	Cross-origin communication
+Nodemon	Automatic server restart
+Installation Commands
+bash
+npm init -y
+
+npm install express mongoose dotenv cors
+
+npm install -D nodemon
+
+3. Backend Folder Structure
+text
+backend/
+│
+├── config/
+│   └── db.js
+│
+├── controllers/
+├── models/
+├── routes/
+├── middleware/
+├── services/
+├── utils/
+├── validators/
+│
+├── .env
+├── .env.example
+├── .gitignore
+│
+├── app.js
+├── server.js
+└── package.json
+
+4. Package Configuration
+
+Development and production scripts configured:
+
+json
+"scripts": {
+  "start": "node server.js",
+  "dev": "nodemon server.js"
+}
+
+5. Environment Configuration
+
+Created .env file containing:
+
+env
+PORT=5000
+
+MONGO_URI=your_mongodb_connection_string
+
+CLIENT_URL=http://localhost:5173
+
+
+Created .env.example for configuration reference.
+
+Created .gitignore to protect sensitive environment variables and exclude node_modules.
+
+6. MongoDB Atlas Configuration
+Existing Cluster: Cluster1
+Database: img-gen-db
+Database User: Previously created MongoDB user
+Connection Method: MongoDB SRV connection string
+Database Connection: Successful
+7. Database Connection
+
+File: config/db.js
+
+Implemented:
+
+Mongoose connection.
+Connection success logging.
+Database name logging.
+Error handling.
+Process exit on connection failure.
+8. Express Application
+
+File: app.js
+
+Implemented:
+
+Express initialization.
+JSON middleware.
+URL-encoded middleware.
+CORS configuration.
+Health-check API.
+9. Server Configuration
+
+File: server.js
+
+Implemented:
+
+dotenv configuration.
+Database initialization.
+Server startup.
+Startup error handling.
+Port configuration.
+10. Health Check API
+
+Method: GET
+
+Endpoint:
+
+text
+http://localhost:5000/api/health
+
+
+Expected response:
+
+json
+{
+  "success": true,
+  "message": "AI Image Generator Backend is Running!",
+  "status": "OK"
+}
+
+
+Expected HTTP Status: 200 OK
+
+11. Issue Resolved
+
+During initial server execution, MongoDB connection returned:
+
+text
+The uri parameter to openUri()
+must be a string, got undefined
+
+
+Cause: MongoDB URI was not being read correctly from environment variables.
+
+Resolution: Environment configuration was corrected and MongoDB connection became successful.
+
+12. Final Testing Results
+Test	Result
+Node.js installation	Passed
+npm initialization	Passed
+Dependencies installation	Passed
+Backend folder structure	Completed
+Environment configuration	Passed
+MongoDB Atlas connection	Passed
+Express server startup	Passed
+Health-check API	Passed
+Postman testing	Completed successfully
+13. Module Completion
+
+Status: COMPLETED
+
+The backend initialization and database connection have been successfully established.
+
+Next Module
+
+Module 2 – Authentication System
+
+Planned features:
+
+User Registration
+User Login
+Password Hashing
+JWT Authentication
+Authentication Middleware
+Get Logged-in User
+Logout / Token Handling
+
+All authentication APIs will be tested through Postman before proceeding to Module 3.
+
+Project Development Rule:
+
+Every module must be completed, tested and verified before moving to the next module.

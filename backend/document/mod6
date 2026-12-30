@@ -1,0 +1,384 @@
+# MODULE 6 – USAGE MANAGEMENT & GENERATION CONTROL
+
+**Project:** AI Image Generator / AI Image Studio  
+**Module:** 6  
+**Status:** Completed and Tested  
+**Backend:** Node.js, Express.js, MongoDB, Mongoose
+
+---
+
+## 1. Module Overview
+
+Module 6 manages image generation limits, request control, user usage tracking and administrative operations.
+
+Main functionalities:
+
+1. Daily image generation limits.
+2. Generation cooldown and concurrency control.
+3. Usage tracking and quota management.
+4. Image regeneration with usage control.
+5. Dynamic admin usage configuration.
+6. Admin dashboard analytics.
+7. Admin user management.
+8. User block and unblock functionality.
+
+## 2. Generation Usage Management
+
+Each user receives a limited number of image generations per day.
+
+**Default Configuration:**
+
+| Setting | Default Value |
+|---|---:|
+| Daily Image Limit | 8 images |
+| Cooldown | 30 seconds |
+| Images per Request | 1 |
+| Concurrent Generations | 1 |
+| Lock Duration | 10 minutes |
+| Timezone | Asia/Kolkata |
+
+### Features
+
+- Tracks daily image generation usage separately for each user.
+- Daily quota resets according to Indian Standard Time.
+- Every successful generation consumes one quota.
+- Regeneration also consumes one quota.
+- Failed generations roll back the reserved quota.
+- Prevents multiple simultaneous generation requests.
+- Enforces cooldown between successful generations.
+- Returns remaining quota and current generation status.
+
+## 3. Database Models
+
+### A. DailyUsage.js
+
+Stores daily generation usage.
+
+Fields:
+- `userId` – User reference.
+- `dateKey` – India-based date.
+- `usedCount` – Number of generations used.
+
+Unique index: `userId + dateKey`.
+
+### B. GenerationLock.js
+
+Controls simultaneous generation requests.
+
+Fields:
+- `userId`
+- `generationId`
+- `lockedAt`
+- `lockExpiresAt`
+- `lastSuccessfulGenerationAt`
+
+A unique user lock prevents multiple concurrent generations.
+
+### C. UsageConfig.js
+
+Stores dynamic global usage settings.
+
+Fields:
+- `configKey`
+- `dailyLimit`
+- `cooldownSeconds`
+- `maxConcurrentGenerations`
+- `lockDurationMinutes`
+
+Default configuration is created automatically when required.
+
+### D. User.js – Additional Fields
+
+- `role` – user/admin
+- `isBlocked` – Account blocking status.
+- `blockedAt` – Account blocking timestamp.
+
+## 4. Usage Management Service
+
+**File:** `services/generationUsageService.js`
+
+Main functions:
+
+| Function | Purpose |
+|---|---|
+| `getIndiaDateKey()` | Generates India timezone date key. |
+| `getActiveUsageConfig()` | Fetches active usage configuration. |
+| `ensureDailyUsage()` | Creates or retrieves daily usage record. |
+| `acquireGenerationLock()` | Acquires generation lock. |
+| `releaseGenerationLock()` | Releases generation lock. |
+| `reserveDailyQuota()` | Reserves one generation quota. |
+| `startGeneration()` | Checks cooldown, lock and quota. |
+| `completeGeneration()` | Completes generation and releases lock. |
+| `cancelGeneration()` | Cancels reservation and restores quota. |
+| `getGenerationUsage()` | Returns current usage information. |
+
+## 5. Image Generation Integration
+
+**File:** `controllers/imageController.js`
+
+Usage control is integrated with the existing image generation system.
+
+Main functionality:
+
+- `generateWithUsageControl()` manages quota reservation and generation.
+- `textToImage()` generates images with usage restrictions.
+- `exploreStyles()` generates styled images with usage restrictions.
+- `regenerateImage()` creates a new version of an existing image.
+- `getMyGenerationUsage()` returns the user's usage details.
+
+### Regeneration and Version History
+
+- Regenerated images are linked to their original image.
+- `parentImageId` maintains the direct image relationship.
+- `rootImageId` identifies the original image in a version chain.
+- `version` tracks the image version.
+- Each regeneration consumes one daily quota.
+
+## 6. Admin Usage Configuration
+
+Admins can dynamically update generation limits without modifying source code.
+
+**Files:**
+- `controllers/adminController.js`
+- `routes/adminRoutes.js`
+
+Supported settings:
+
+- Daily generation limit: 1–100.
+- Cooldown: 0–3600 seconds.
+- Lock duration: 1–60 minutes.
+- Maximum concurrent generations: stored in configuration, but the current lock implementation supports only one concurrent generation per user.
+
+Only authenticated admin accounts can access these endpoints.
+
+## 7. Admin Dashboard Analytics
+
+**File:** `controllers/adminDashboardController.js`
+
+Provides an overview of platform activity.
+
+### Dashboard Statistics
+
+**User Statistics**
+- Total registered users.
+- Verified users.
+- Unverified users.
+- Users registered today.
+
+**Image Statistics**
+- Total generated images.
+- Images generated today.
+- Text-to-Image generations.
+- Explore Styles generations.
+
+**Usage Statistics**
+- Total generations used today.
+- India timezone-based daily statistics.
+
+Uses MongoDB count queries and aggregation pipelines for statistics.
+
+## 8. Admin User Management
+
+**File:** `controllers/adminUserController.js`
+
+### A. Get All Users
+
+- Pagination.
+- Search by name or email.
+- Filter by verification status.
+- User role information.
+- Block status.
+- Individual image counts.
+
+### B. Get User Details
+
+Returns:
+- User information.
+- Account role.
+- Email verification status.
+- Block status and blocking date.
+- Image statistics.
+
+### C. Block User
+
+- Blocks normal user accounts.
+- Sets `isBlocked` to true.
+- Stores `blockedAt`.
+- Increments `tokenVersion` to invalidate existing tokens.
+- Admin accounts cannot be blocked through this endpoint.
+
+### D. Unblock User
+
+- Sets `isBlocked` to false.
+- Resets `blockedAt` to null.
+- User must log in again to obtain a fresh token.
+
+## 9. Authentication and Authorization
+
+**Files:**
+- `middleware/authMiddleware.js`
+- `middleware/adminMiddleware.js`
+
+### Authentication Middleware
+
+- Validates JWT.
+- Checks token version.
+- Checks email verification.
+- Checks whether the account is blocked.
+- Attaches user ID, name, email and role to the request.
+
+### Admin Middleware
+
+- Allows only authenticated admin accounts.
+- Returns HTTP 403 for normal users.
+
+---
+
+## 10. Complete API Routes
+
+Base URL:
+
+`http://localhost:5000/api`
+
+### A. User Usage Routes
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/images/usage` | Get own generation usage | User |
+
+### B. Admin Dashboard Routes
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/admin/dashboard/stats` | Get dashboard statistics | Admin |
+
+### C. Admin User Management Routes
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/admin/users` | Get all users with pagination and filters | Admin |
+| GET | `/admin/users/:userId` | Get individual user details | Admin |
+| PATCH | `/admin/users/:userId/block` | Block a user account | Admin |
+| PATCH | `/admin/users/:userId/unblock` | Unblock a user account | Admin |
+
+### D. Admin Usage Configuration Routes
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/admin/usage-config` | Get current usage configuration | Admin |
+| PATCH | `/admin/usage-config` | Update usage configuration | Admin |
+
+### Route Examples
+
+**Get User Usage**
+
+`GET /api/images/usage`
+
+**Get Admin Dashboard**
+
+`GET /api/admin/dashboard/stats`
+
+**Get All Users**
+
+`GET /api/admin/users?page=1&limit=10&search=anuj&status=verified`
+
+**Get User Details**
+
+`GET /api/admin/users/:userId`
+
+**Block User**
+
+`PATCH /api/admin/users/:userId/block`
+
+**Unblock User**
+
+`PATCH /api/admin/users/:userId/unblock`
+
+**Get Usage Configuration**
+
+`GET /api/admin/usage-config`
+
+**Update Usage Configuration**
+
+`PATCH /api/admin/usage-config`
+
+Example request body:
+
+```json
+{
+  "dailyLimit": 10,
+  "cooldownSeconds": 20,
+  "lockDurationMinutes": 10
+}
+```
+
+All admin routes require a valid admin Bearer Token.
+
+---
+
+## 11. Main Backend File Structure
+
+```text
+backend/
+│
+├── config/
+│   └── generationConfig.js
+│
+├── controllers/
+│   ├── imageController.js
+│   ├── adminController.js
+│   ├── adminDashboardController.js
+│   └── adminUserController.js
+│
+├── middleware/
+│   ├── authMiddleware.js
+│   └── adminMiddleware.js
+│
+├── models/
+│   ├── DailyUsage.js
+│   ├── GenerationLock.js
+│   ├── UsageConfig.js
+│   ├── Image.js
+│   └── User.js
+│
+├── routes/
+│   ├── imageRoutes.js
+│   └── adminRoutes.js
+│
+└── services/
+    └── generationUsageService.js
+```
+
+## 12. Testing and Verification
+
+The following functionalities were implemented and tested:
+
+- Daily usage tracking.
+- Generation quota reservation.
+- Quota rollback on failed generation.
+- Cooldown enforcement.
+- Concurrent generation protection.
+- Image regeneration and version history.
+- Dynamic admin usage configuration.
+- Admin dashboard statistics.
+- User listing and pagination.
+- Individual user details.
+- User blocking.
+- Blocked user login prevention.
+- User unblocking.
+- Fresh login after unblocking.
+- Admin authorization and normal-user access restriction.
+
+**Module 6 Status: COMPLETED**
+
+---
+
+## 13. Important Implementation Notes
+
+1. Current generation lock implementation supports one active generation per user.
+2. Lock expiration provides basic stale-lock recovery; a process crash after quota reservation may still require reconciliation.
+3. Generated image storage and ownership controls are handled by Module 5.
+4. Admin configuration is stored in MongoDB and fetched dynamically.
+5. Provider and model details remain internal and are not exposed in normal user-facing image responses.
+
+**Final Result:** Module 6 completes the backend's usage control, administrative management, analytics and account control functionality.
