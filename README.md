@@ -61,3 +61,19 @@
 | Deployment | Vercel (frontend), Render (backend) |
 
 ## Folder Structure
+
+geni-ai-image-studio/
+├── backend/
+│ ├── app.js
+│ ├── server.js
+│ ├── package.json
+│ └── .env # not committed
+├── frontend/
+│ ├── public/
+│ ├── src/
+│ ├── vercel.json
+│ ├── package.json
+│ └── .env # not committed
+├── assets/
+│ └── logo.png
+└── README.md
