@@ -1,7 +1,5 @@
 <div align="center">
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:020617,50:0b1e4a,100:1e3a8a&height=230&section=header&text=Geni%20AI%20Image%20Studio&fontSize=46&fontColor=93c5fd&animation=fadeIn&fontAlignY=40&desc=Turn%20your%20imagination%20into%20images%20with%20AI&descAlignY=62&descSize=18&descColor=bfdbfe" width="100%" />
-
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0a1128,50:001f54,100:034078&height=230&section=header&text=Geni%20AI%20Image%20Studio&fontSize=46&fontColor=ffffff&animation=fadeIn&fontAlignY=40&desc=Turn%20your%20imagination%20into%20images%20with%20AI&descAlignY=62&descSize=18&descColor=bfdbfe" width="100%" />
 <p align="center">
   <img src="https://wsrv.nl/?url=https://cnxup.com/f/2612/28AiK9su.gif&w=140&h=140&fit=cover&mask=circle&n=-1" alt="Geni AI Image Studio Logo" width="140" height="140" />
 </p>
