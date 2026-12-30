@@ -9,15 +9,11 @@
 <a href="https://github.com/Anuj-789/geni-ai-image-studio">
   <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=60A5FA&center=true&vCenter=true&width=640&lines=Generate+stunning+AI+images;Secure+login+with+OTP+verification;Fast+React+%2B+Node.js+stack;Dark+blue+glass+UI+with+smooth+design" alt="Typing SVG" />
 </a>
-
 <br/><br/>
-
 <a href="https://geni-ai-image-studio.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-1e3a8a?style=for-the-badge&logo=vercel&logoColor=white" /></a>
 <a href="https://geni-ai-image-studio-backend.onrender.com/api/health"><img src="https://img.shields.io/badge/Backend_API-0b1e4a?style=for-the-badge&logo=render&logoColor=46E3B7" /></a>
 <a href="https://github.com/Anuj-789/geni-ai-image-studio"><img src="https://img.shields.io/badge/GitHub_Repo-020617?style=for-the-badge&logo=github&logoColor=white" /></a>
-
 <br/><br/>
-
 <img src="https://img.shields.io/badge/React-020617?style=flat-square&logo=react&logoColor=61DAFB" />
 <img src="https://img.shields.io/badge/Vite-020617?style=flat-square&logo=vite&logoColor=60A5FA" />
 <img src="https://img.shields.io/badge/Node.js-020617?style=flat-square&logo=nodedotjs&logoColor=339933" />
